@@ -311,7 +311,7 @@ export default function OperatorPage() {
       <OfflineBanner />
 
       {/* Header strip */}
-      <header className="flex flex-wrap items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+      <header className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_78%,transparent)] px-3 py-3 backdrop-blur-xl sm:grid-cols-3 sm:px-4 lg:flex lg:flex-wrap lg:items-center lg:gap-4">
         <HeaderField label={t("operator.machine")} value={station.machine.code} />
         <HeaderField label={t("operator.line")} value={station.line.code} />
         <HeaderField label={t("operator.operator")} value={station.operator.name} />
@@ -324,13 +324,13 @@ export default function OperatorPage() {
           label="Status"
           value={station.machine.status.charAt(0).toUpperCase() + station.machine.status.slice(1)}
         />
-        <div className="ml-auto flex items-center gap-3">
+        <div className="col-span-2 flex items-center justify-end gap-2 sm:col-span-3 sm:gap-3 lg:ml-auto">
           <ConnectionBadge />
           <ThemeToggle />
           <button
             type="button"
             onClick={() => void performLogout()}
-            className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
+              className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--muted)] shadow-[var(--shadow-1)] hover:text-[var(--text)]"
           >
             Sign out
           </button>
@@ -339,11 +339,11 @@ export default function OperatorPage() {
 
       {/* Open issues at this machine */}
       {openIssues.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--status-idle)_12%,var(--surface))] px-4 py-2">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--status-idle)_12%,var(--surface))] px-3 py-2 sm:gap-3 sm:px-4">
           {openIssues.map((issue) => (
             <div
               key={issue.id}
-              className="flex items-center gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+              className="flex min-w-0 flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs shadow-[var(--shadow-1)] sm:gap-3 sm:text-sm"
             >
               <span className="font-medium">{issueLabel(issue.type)}</span>
               <span className="font-data text-xs text-[var(--muted)]">
@@ -365,16 +365,15 @@ export default function OperatorPage() {
         </div>
       )}
 
-      <main className="grid flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-5">
+      <main className="grid flex-1 grid-cols-1 gap-3 p-3 sm:gap-4 sm:p-4 lg:grid-cols-5">
         {/* Left: progress + primary action */}
-        <section className="flex flex-col items-center justify-center gap-6 lg:col-span-3">
+        <section className="flex min-w-0 flex-col items-center justify-center gap-4 sm:gap-6 lg:col-span-3">
           <ProgressRing completed={completed} target={target} size={240} />
           <BigButton
             tone="primary"
             onClick={onPiece}
             disabled={locked || !workOrder}
-            className={cn("min-h-40 w-full max-w-xl text-3xl tracking-tight", pulse && "success-pulse")}
-            style={{ minHeight: 160 }}
+            className={cn("min-h-32 w-full max-w-xl text-2xl tracking-tight sm:min-h-40 sm:text-3xl", pulse && "success-pulse")}
           >
             <Check className="h-10 w-10" />
             {t("operator.pieceCompleted")}
@@ -411,13 +410,13 @@ export default function OperatorPage() {
         </section>
 
         {/* Right: secondary actions */}
-        <section className="grid grid-cols-2 content-start gap-3 lg:col-span-2">
+        <section className="grid grid-cols-2 content-start gap-2 sm:gap-3 lg:col-span-2">
           {ISSUE_TYPES.map((type) => (
             <BigButton
               key={type}
               onClick={() => setSheet(type)}
-              className="min-h-24 text-base"
-              style={{ minHeight: 96 }}
+              className="min-h-20 px-2 text-sm sm:min-h-24 sm:px-4 sm:text-base"
+              style={{ minHeight: 80 }}
             >
               {ISSUE_ICONS[type]}
               {issueLabel(type)}
@@ -468,9 +467,9 @@ export default function OperatorPage() {
 
 function HeaderField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col">
+    <div className="flex min-w-0 flex-col">
       <span className="text-[10px] uppercase tracking-widest text-[var(--muted)]">{label}</span>
-      <span className="font-data text-sm font-medium">{value}</span>
+      <span className="truncate font-data text-xs font-medium sm:text-sm">{value}</span>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import RoundCarousel from "@/components/marketing/RoundCarousel";
 
 export default function FloorCarousel() {
   return (
-    <section id="floor" className="overflow-hidden py-24 sm:py-28">
+    <section id="floor" className="overflow-hidden pb-0 pt-12 sm:pt-16">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 lg:grid-cols-[0.75fr_1.25fr] lg:items-center lg:gap-4">
         <div className="max-w-lg">
           <p className="font-data text-[11px] uppercase tracking-[0.18em] text-[var(--accent)]">

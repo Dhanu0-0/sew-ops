@@ -28,7 +28,7 @@ export function ProblemStrip() {
   const lines = [1, 2, 3, 4].map((i) => t(`sections.problem.line${i}`));
 
   return (
-    <section ref={ref} className="border-y border-[var(--border)] bg-[var(--surface)] py-28">
+    <section ref={ref} className="border-y border-[var(--border)] bg-[var(--surface)] py-14 sm:py-20">
       <div className="mx-auto max-w-5xl px-6">
         <ol className="space-y-6">
           {lines.map((line, i) => (
@@ -68,14 +68,20 @@ export function HowItWorks() {
       if (!el) return;
       const r = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      const total = r.height - vh;
+      const panelHeight = 32 * 16;
+      const stickyTop = Math.max(16, (vh - panelHeight) / 2);
+      const total = r.height - panelHeight - stickyTop;
       if (total <= 0) return;
-      const p = Math.min(1, Math.max(0, -r.top / total));
+      const p = Math.min(1, Math.max(0, (stickyTop - r.top) / total));
       setProgress(p);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -98,18 +104,28 @@ export function HowItWorks() {
   ];
 
   return (
-    <section id="how" ref={ref} className="relative h-[320vh]">
-      <div className="sticky top-0 flex h-screen w-full items-center overflow-hidden">
+    <section
+      id="how"
+      ref={ref}
+      className="relative"
+      style={{
+        height: `calc(32rem + max(1rem, calc((100svh - 32rem) / 2)) + ${travel * 1.25}px)`,
+      }}
+    >
+      <div
+        className="sticky flex h-[32rem] w-full items-center overflow-hidden"
+        style={{ top: "max(1rem, calc((100svh - 32rem) / 2))" }}
+      >
         <div className="mx-auto w-full max-w-7xl px-6">
-          <div className="mb-7 flex items-end justify-between md:mb-10">
-            <h2 className="text-4xl font-semibold tracking-tight md:text-6xl">
+          <div className="mb-5 flex items-end justify-between sm:mb-7">
+            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl md:text-6xl">
               {t("sections.how.title")}
             </h2>
             <div className="font-data text-sm text-[var(--muted)]">
               {String(Math.ceil(progress * stages.length)).padStart(2, "0")} / 0{stages.length}
             </div>
           </div>
-          <div ref={viewportRef} className="relative h-[390px] overflow-hidden rounded-[var(--radius-xl)] bg-[radial-gradient(var(--border)_0.8px,transparent_0.8px)] [background-size:18px_18px] [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
+          <div ref={viewportRef} className="relative h-[370px] overflow-hidden rounded-[var(--radius-xl)] bg-[radial-gradient(var(--border)_0.8px,transparent_0.8px)] [background-size:18px_18px] [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)] sm:h-[390px]">
             <div ref={trackRef} className="relative flex h-full w-max items-start" style={{ transform: `translateX(-${progress * travel}px)` }}>
               {stages.map((s, i) => (
                 <div key={s.title} className="relative flex shrink-0 items-start" style={{ marginTop: s.top }}>
@@ -163,13 +179,13 @@ function StageGraphic({ stage }: { stage: number }) {
 export function RoleShowcase() {
   const t = useTranslations();
   return (
-    <section id="roles" className="py-28">
-      <div className="mx-auto max-w-7xl px-6">
-        <h2 className="mb-10 text-4xl font-semibold tracking-tight md:text-6xl">
+    <section id="roles" className="pb-0 pt-4 sm:pt-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <h2 className="mb-6 text-3xl font-semibold tracking-tight sm:mb-8 sm:text-4xl md:text-6xl">
           {t("sections.roles.title")}
         </h2>
         <Tabs.Root defaultValue="manager" className="w-full">
-          <Tabs.List className="inline-flex gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1">
+          <Tabs.List className="grid w-full grid-cols-3 gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 sm:inline-flex sm:w-auto">
             {[
               { v: "admin", k: "sections.roles.admin" },
               { v: "manager", k: "sections.roles.manager" },
@@ -178,28 +194,28 @@ export function RoleShowcase() {
               <Tabs.Trigger
                 key={r.v}
                 value={r.v}
-                className="rounded-full px-4 py-1.5 text-sm text-[var(--muted)] data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-foreground)]"
+                className="min-w-0 rounded-full px-2 py-2 text-xs text-[var(--muted)] data-[state=active]:bg-[var(--accent)] data-[state=active]:text-[var(--accent-foreground)] sm:px-4 sm:py-1.5 sm:text-sm"
               >
                 {t(r.k)}
               </Tabs.Trigger>
             ))}
           </Tabs.List>
 
-          <Tabs.Content value="admin" className="mt-8">
+          <Tabs.Content value="admin" className="mt-4 sm:mt-6">
             <MockFrame title="Admin · Factories">
               <RolePanel icon={Factory} eyebrow="Workspace overview" title="Every factory, one clear view" body="Set up sites, manage teams and keep access aligned with each facility." stats={[["Factories", "04"], ["Active teams", "18"], ["People", "246"]]} rows={[["North plant", "8 lines · Running"], ["Central unit", "6 lines · Running"], ["Sample room", "4 lines · Setup"]]} />
             </MockFrame>
           </Tabs.Content>
 
-          <Tabs.Content value="manager" className="mt-8">
+          <Tabs.Content value="manager" className="mt-4 sm:mt-6">
             <MockFrame title="Manager · Live dashboard">
               <RolePanel icon={Gauge} eyebrow="Today's production" title="Keep the floor moving" body="Spot output gaps early, rebalance work and follow up on issues while the shift is live." stats={[["Target", "1,240 pcs"], ["Completed", "986 pcs"], ["Efficiency", "82%"]]} rows={[["Line 01", "On target · 92%"], ["Line 02", "Needs attention · 68%"], ["Line 03", "On target · 88%"]]} />
             </MockFrame>
           </Tabs.Content>
 
-          <Tabs.Content value="operator" className="mt-8">
+          <Tabs.Content value="operator" className="mt-4 sm:mt-6">
             <MockFrame title="Operator terminal">
-              <RolePanel icon={Scissors} eyebrow="Operator workspace" title="Simple actions, right at the machine" body="See your assigned operation, record completed pieces and flag a blocker in a tap." stats={[["Your operation", "Side seam"], ["Order", "WO-2048"], ["Progress", "124 / 180"]]} rows={[["Record output", "Add completed pieces"], ["Report an issue", "Machine · material · quality"]]} />
+              <OperatorPreview />
             </MockFrame>
           </Tabs.Content>
         </Tabs.Root>
@@ -209,14 +225,50 @@ export function RoleShowcase() {
 }
 
 function RolePanel({ icon: Icon, eyebrow, title, body, stats, rows }: { icon: typeof Factory; eyebrow: string; title: string; body: string; stats: string[][]; rows: string[][] }) {
-  return <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]"><div className="flex flex-col justify-center rounded-[var(--radius-lg)] bg-[radial-gradient(ellipse_at_top_right,color-mix(in_srgb,var(--accent)_16%,transparent),transparent_65%)] p-6 md:p-8"><span className="flex items-center gap-2 text-xs uppercase tracking-widest text-[var(--muted)]"><Icon className="h-4 w-4 text-[var(--accent)]" />{eyebrow}</span><h3 className="mt-5 max-w-md text-2xl font-semibold tracking-tight md:text-3xl">{title}</h3><p className="mt-3 max-w-md leading-relaxed text-[var(--muted)]">{body}</p></div><div className="rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--background)] p-4 md:p-6"><div className="grid grid-cols-3 gap-2">{stats.map(([label, value]) => <div key={label} className="rounded-lg border border-[var(--border)] p-3"><p className="text-[10px] text-[var(--muted)] md:text-xs">{label}</p><p className="mt-1 text-sm font-semibold md:text-lg">{value}</p></div>)}</div><div className="mt-5 space-y-2">{rows.map(([label, detail], i) => <div key={label} className="flex items-center gap-3 rounded-lg border border-[var(--border)] p-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface)]"><CircleCheck className="h-4 w-4 text-[var(--accent)]" /></span><div className="min-w-0 flex-1"><p className="text-sm font-medium">{label}</p><p className="text-xs text-[var(--muted)]">{detail}</p></div>{i === 0 && <Clock3 className="h-4 w-4 text-[var(--muted)]" />}</div>)}</div></div></div>;
+  return <div className="grid min-w-0 gap-4 lg:grid-cols-[0.9fr_1.1fr]"><div className="flex min-w-0 flex-col justify-center rounded-[var(--radius-lg)] bg-[radial-gradient(ellipse_at_top_right,color-mix(in_srgb,var(--accent)_16%,transparent),transparent_65%)] p-4 sm:p-7"><span className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-[var(--muted)] sm:text-xs"><Icon className="h-4 w-4 shrink-0 text-[var(--accent)]" />{eyebrow}</span><h3 className="mt-3 max-w-md text-xl font-semibold tracking-tight sm:mt-5 sm:text-2xl md:text-3xl">{title}</h3><p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--muted)] sm:mt-3 sm:text-base">{body}</p></div><div className="min-w-0 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg)] p-3 sm:p-5"><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{stats.map(([label, value]) => <div key={label} className="min-w-0 rounded-lg border border-[var(--border)] p-2 sm:p-3"><p className="truncate text-[10px] text-[var(--muted)] sm:text-xs">{label}</p><p className="mt-1 break-words text-sm font-semibold sm:text-base md:text-lg">{value}</p></div>)}</div><div className="mt-3 space-y-2 sm:mt-4">{rows.map(([label, detail], i) => <div key={label} className="flex min-w-0 items-center gap-2 rounded-lg border border-[var(--border)] p-2.5 sm:gap-3 sm:p-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface)]"><CircleCheck className="h-4 w-4 text-[var(--accent)]" /></span><div className="min-w-0 flex-1"><p className="text-xs font-medium sm:text-sm">{label}</p><p className="text-[10px] leading-snug text-[var(--muted)] sm:text-xs">{detail}</p></div>{i === 0 && <Clock3 className="h-4 w-4 shrink-0 text-[var(--muted)]" />}</div>)}</div></div></div>;
+}
+
+function OperatorPreview() {
+  const issues = ["Machine issue", "Thread empty", "Material missing", "Quality issue"];
+  return (
+    <div className="app-surface overflow-hidden rounded-[var(--radius-lg)] p-3 sm:p-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[var(--border)] pb-3 text-xs">
+        {[["Machine", "M1"], ["Line", "L1"], ["Operator", "Ravi Kumar"], ["Work order", "WO-2048"]].map(([label, value]) => (
+          <div key={label} className="min-w-0"><p className="text-[9px] uppercase tracking-wider text-[var(--muted)]">{label}</p><p className="truncate font-semibold">{value}</p></div>
+        ))}
+        <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--status-running)_12%,var(--surface))] px-2.5 py-1 text-[10px] font-medium text-[var(--status-running)]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--status-running)]" />Online</span>
+      </div>
+      <div className="mt-3 grid min-w-0 gap-3 md:grid-cols-[0.8fr_1.2fr]">
+        <div className="flex min-w-0 flex-col items-center justify-center rounded-[var(--radius-md)] border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_84%,var(--accent)_5%)] p-3 sm:p-4">
+          <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full border-[7px] border-[var(--border)] sm:h-28 sm:w-28">
+            <span className="text-2xl font-semibold tracking-tight sm:text-3xl">124</span>
+            <span className="text-[10px] text-[var(--muted)]">of 180 pcs</span>
+          </div>
+          <p className="mt-2 text-xs font-medium text-[var(--muted)]">Side seam · Day shift</p>
+          <button type="button" className="mt-3 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-3 text-sm font-semibold text-[var(--accent-foreground)] shadow-[var(--shadow-1)] sm:min-h-16 sm:text-base">
+            <CircleCheck className="h-5 w-5" /> Piece completed
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {issues.map((issue, index) => (
+            <div key={issue} className="flex min-h-16 min-w-0 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 sm:min-h-20 sm:gap-3 sm:px-3">
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${index === 0 ? "bg-[color-mix(in_srgb,var(--status-breakdown)_12%,var(--surface))] text-[var(--status-breakdown)]" : "bg-[color-mix(in_srgb,var(--accent)_10%,var(--surface))] text-[var(--accent)]"}`}>
+                {index === 0 ? <Activity className="h-4 w-4" /> : index === 1 ? <Scissors className="h-4 w-4" /> : index === 2 ? <Boxes className="h-4 w-4" /> : <ClipboardCheck className="h-4 w-4" />}
+              </span>
+              <span className="min-w-0 text-[10px] font-medium leading-tight sm:text-xs">{issue}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function MockFrame({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="app-surface rounded-[var(--radius-xl)] p-6">
-      <div className="mb-4 flex items-center justify-between">
-        <span className="font-data text-xs uppercase tracking-widest text-[var(--muted)]">
+    <div className="app-surface rounded-[var(--radius-xl)] p-3 sm:p-6">
+      <div className="mb-3 flex items-center justify-between sm:mb-4">
+        <span className="font-data text-[10px] uppercase tracking-widest text-[var(--muted)] sm:text-xs">
           {title}
         </span>
         <div className="flex gap-1.5">
@@ -242,7 +294,7 @@ export function FeaturesBento() {
     { icon: FileText, title: "Shift reports", body: "Hand over a clear summary of output, downtime and open issues.", span: "md:col-span-2", visual: "report" },
   ];
   return (
-    <section id="features" className="py-28">
+    <section id="features" className="pb-16 pt-0 sm:pb-20">
       <div className="mx-auto max-w-7xl px-6">
         <h2 className="mb-10 text-4xl font-semibold tracking-tight md:text-6xl">
           {t("sections.features.title")}
@@ -307,7 +359,7 @@ function SpotlightTile({ children, className }: { children: React.ReactNode; cla
 export function ReliabilityBand() {
   const t = useTranslations();
   return (
-    <section className="border-y border-[var(--border)] bg-[var(--surface)] py-20">
+    <section className="border-y border-[var(--border)] bg-[var(--surface)] py-14 sm:py-16">
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-6 md:grid-cols-4">
         <h2 className="text-3xl font-semibold tracking-tight md:col-span-1">
           {t("sections.security.title")}
@@ -333,7 +385,7 @@ export function ReliabilityBand() {
 export function CtaFooter() {
   const t = useTranslations();
   return (
-    <section id="contact" className="py-28">
+    <section id="contact" className="py-16 sm:py-20">
       <div className="mx-auto max-w-5xl px-6 text-center">
         <h2 className="font-semibold leading-[0.95] tracking-tight text-[clamp(2.25rem,6vw,4.5rem)]">
           {t("sections.cta.title")}
@@ -344,7 +396,7 @@ export function CtaFooter() {
           </MagneticButton>
         </div>
       </div>
-      <footer className="mx-auto mt-24 flex max-w-7xl flex-col items-start justify-between gap-4 border-t border-[var(--border)] px-6 py-10 text-sm text-[var(--muted)] md:flex-row md:items-center">
+      <footer className="mx-auto mt-16 flex max-w-7xl flex-col items-start justify-between gap-4 border-t border-[var(--border)] px-6 py-8 text-sm text-[var(--muted)] md:flex-row md:items-center">
         <span>© {new Date().getFullYear()} SewOps</span>
         <span className="font-data">v0.1.0 · built for the shop floor</span>
       </footer>

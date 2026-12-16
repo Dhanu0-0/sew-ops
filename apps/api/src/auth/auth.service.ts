@@ -241,23 +241,49 @@ export class AuthService {
   }
 
   async authenticate(accessToken: string): Promise<AuthUser> {
-    let payload: { sub: string; sid: string };
+    let payload: { sub: string; sid: string; scope?: string };
     try {
-      payload = await this.jwt.verifyAsync<{ sub: string; sid: string }>(accessToken, {
+      payload = await this.jwt.verifyAsync<{ sub: string; sid: string; scope?: string }>(accessToken, {
         secret: this.secret,
       });
     } catch {
       throw new UnauthorizedException();
     }
 
+    if (payload.scope) throw new UnauthorizedException();
+    return this.authenticateSession(payload.sub, payload.sid);
+  }
+
+  async createRealtimeTicket(user: AuthUser): Promise<string> {
+    return this.jwt.signAsync(
+      { sub: user.id, role: user.role, sid: user.sessionId, scope: 'realtime' },
+      { secret: this.secret, expiresIn: 5 * 60 },
+    );
+  }
+
+  async authenticateRealtime(ticket: string): Promise<AuthUser> {
+    let payload: { sub: string; sid: string; scope?: string };
+    try {
+      payload = await this.jwt.verifyAsync<{ sub: string; sid: string; scope?: string }>(ticket, {
+        secret: this.secret,
+      });
+    } catch {
+      throw new UnauthorizedException();
+    }
+
+    if (payload.scope !== 'realtime') throw new UnauthorizedException();
+    return this.authenticateSession(payload.sub, payload.sid);
+  }
+
+  private async authenticateSession(userId: string, sessionId: string): Promise<AuthUser> {
     const session = await this.prisma.authSession.findUnique({
-      where: { id: payload.sid },
+      where: { id: sessionId },
       include: { user: { include: { factories: { select: { factoryId: true } } } } },
     });
 
     if (
       !session ||
-      session.userId !== payload.sub ||
+      session.userId !== userId ||
       session.revokedAt ||
       session.expiresAt <= new Date() ||
       !session.user.isActive

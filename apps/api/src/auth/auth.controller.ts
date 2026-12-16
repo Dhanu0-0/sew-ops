@@ -94,6 +94,13 @@ export class AuthController {
     return { ok: true };
   }
 
+  @Roles('admin', 'manager')
+  @Post('realtime-ticket')
+  @HttpCode(200)
+  async realtimeTicket(@CurrentUser() user: AuthUser) {
+    return { ticket: await this.auth.createRealtimeTicket(user) };
+  }
+
   @Roles('admin', 'manager', 'operator')
   @Get('me')
   me(@CurrentUser() user: AuthUser) {

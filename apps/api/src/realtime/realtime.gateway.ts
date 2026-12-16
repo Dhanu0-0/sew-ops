@@ -56,9 +56,13 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnMo
       if (origin && !allowedOrigins().includes(origin)) throw new Error('origin not allowed');
 
       const token = readCookie(client.handshake.headers.cookie, ACCESS_COOKIE);
-      if (!token) throw new Error('no session');
-
-      const user = await this.auth.authenticate(token);
+      const ticket = client.handshake.auth?.ticket;
+      const user = token
+        ? await this.auth.authenticate(token)
+        : typeof ticket === 'string' && ticket
+          ? await this.auth.authenticateRealtime(ticket)
+          : null;
+      if (!user) throw new Error('no session');
       client.data.sessionId = user.sessionId;
       client.data.userId = user.id;
 

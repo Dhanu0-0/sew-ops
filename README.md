@@ -24,9 +24,9 @@ There is no automatic database seed. After migrations, create the first local ad
 
 ## Production and Vercel
 
-The monorepo deploys as two Vercel projects: Next.js (`apps/web`) and NestJS (`apps/api`). The web project rewrites `/v1`, `/health`, and `/socket.io` to the API project so browser requests and host-only auth cookies stay on the web origin. Production also requires a pooled PostgreSQL URL, a direct migration URL, a strong JWT secret, and hosted Redis. The API and production migrations must be configured separately; migrations do not run on function cold starts.
+The monorepo deploys as two Vercel projects: Next.js (`apps/web`) and NestJS (`apps/api`). The web project rewrites REST paths to the API project so host-only auth cookies stay on the web origin. For realtime, the browser connects directly to the API project with a short-lived ticket minted through the same-origin REST route. Production also requires a pooled PostgreSQL URL, a direct migration URL, a strong JWT secret, and hosted Redis. The API and production migrations must be configured separately; migrations do not run on function cold starts.
 
-**Realtime status:** dashboard polling every five seconds was verified locally while Socket.IO was disconnected. An authenticated Socket.IO handshake worked directly against the local API with an allowed origin; the local web `/socket.io` rewrite timed out. Vercel currently documents WebSocket support for Functions, but this deployment's external rewrite path still needs verification on Vercel. See the deployment checklist before treating hosted Socket.IO as verified.
+**Realtime status:** the web client connects directly to the API WebSocket endpoint and fetches a short-lived, realtime-only ticket through the normal authenticated REST path. Dashboard polling every five seconds remains the fallback while Socket.IO reconnects. Verify the API-origin Socket.IO handshake in the production deployment after publishing changes.
 
 **Dashboard count:** the Completed KPI sums completed quantities for active and paused work orders. The local test began with five pieces already completed; two more recordings moved the aggregate to 6 and then 7, as expected. `completedToday` is a separate metric.
 

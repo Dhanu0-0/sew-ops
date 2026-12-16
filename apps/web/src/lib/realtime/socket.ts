@@ -1,6 +1,7 @@
 "use client";
 import { io, Socket } from "socket.io-client";
 import { REALTIME_URL } from "@/lib/constants";
+import { api } from "@/lib/api/client";
 
 let socket: Socket | null = null;
 
@@ -23,6 +24,14 @@ export function getSocket(): Socket {
     autoConnect: false,
     transports: ["websocket"],
     withCredentials: true, // the httpOnly login cookie authenticates the socket
+    // The web and API projects use different Vercel hosts. Fetch a brief-lived
+    // ticket through the same-origin REST rewrite; never expose the session cookie.
+    auth: (callback) => {
+      void api
+        .post<{ ticket: string }>("/auth/realtime-ticket")
+        .then(({ ticket }) => callback({ ticket }))
+        .catch(() => callback({ ticket: "" }));
+    },
     reconnection: true,
     reconnectionDelay: 500,
     reconnectionDelayMax: 5_000,

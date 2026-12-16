@@ -30,7 +30,7 @@ export interface ApiFetchOptions {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const isAuthPath = (path: string) => path.startsWith("/auth/");
+const isAuthPath = (path: string) => path.startsWith("/auth/") && path !== "/auth/realtime-ticket";
 
 /** Endpoints already wired to the real backend: never answered by dev fixtures. */
 const LIVE_PREFIXES = ["/auth", "/operator", "/production", "/dashboard", "/machines", "/issues", "/downtime", "/work-orders", "/lines", "/shifts", "/factories", "/users", "/operator-assignments", "/account", "/quality", "/reports", "/notifications", "/audit-logs", "/settings"];

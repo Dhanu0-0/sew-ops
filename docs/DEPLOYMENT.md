@@ -10,13 +10,13 @@ Last reviewed: 2026-11-08.
 
 ## Architecture and current platform evidence
 
-The recommended topology is two projects from this npm-workspaces repository: a Next.js web project and a NestJS API project. The web project's `/v1`, `/health`, and `/socket.io` rewrites target the API deployment. The browser therefore calls the web origin, keeping the host-only `sewops_at` and `sewops_rt` cookies on that origin.
+The recommended topology is two projects from this npm-workspaces repository: a Next.js web project and a NestJS API project. REST requests use same-origin `/v1` and `/health` rewrites to the API deployment, keeping host-only auth cookies on the web origin. The browser connects directly to the API project's WebSocket endpoint using a short-lived realtime ticket fetched through the same-origin REST route.
 
 **VERIFIED locally:** Vercel's current NestJS guide says a NestJS app deploys as one Vercel Function and identifies `src/main.ts` as a supported entrypoint. Vercel's WebSockets documentation says Functions can serve WebSockets on all plans, that a connection is pinned to one Function instance, that a rewrite is part of request routing before upgrade, and that Socket.IO clients should select the WebSocket transport. The Oct. 20, 2026 Vercel changelog says WebSocket support is generally available. The docs require Fluid Compute; Vercel says it is the default for projects created on or after Apr. 23, 2025. A separate Knowledge Base FAQ still says “public beta,” which is stale relative to the GA changelog.
 
 The current official wording is: “WebSockets are available on all plans” and “A single WebSocket connection is pinned to one Vercel Function instance.” Vercel also says a reconnect may reach a different instance and recommends external storage such as Redis for shared rooms/pub-sub. The docs say upgrade requests pass through routing and rewrites, but do not explicitly promise that an external rewrite between two Vercel projects carries a Socket.IO WebSocket upgrade end to end.
 
-**NOT VERIFIED / NEEDS USER ACTION:** Vercel's pages do not explicitly guarantee that an external rewrite from one Vercel project to a different project preserves a Socket.IO WebSocket upgrade end to end. In this repository's local production run, the authenticated API socket reached `realtime.ready` directly, while the web-origin `/socket.io` rewrite returned `CONNECT_ERROR timeout`. Verify the actual Vercel web-to-API rewrite after deployment. Until that succeeds, the web UI can remain in “Reconnecting”; dashboard data still refreshes every five seconds while disconnected.
+The Socket.IO client connects directly to the API origin instead of relying on a cross-project WebSocket rewrite. It obtains a five-minute ticket from the authenticated same-origin API route; the ticket is accepted only for the realtime handshake and is checked against the existing active session. The API still requires the exact web origin in `CORS_ORIGIN`. Vercel documents WebSocket upgrades through its routing layer and supports Node.js server frameworks, including Socket.IO, with WebSocket-only transport.
 
 **VERIFIED locally:** the client is WebSocket-only (`transports: ["websocket"]`), so Socket.IO long-polling and its sticky-session requirement are not used. The API requires `REDIS_URL` or `REALTIME_REDIS_URL` in production and installs the Socket.IO Redis adapter. Vercel states that reconnects may land on another Function instance, so Redis is required for cross-instance room/event fan-out. Client reconnect/backoff is implemented; the operator terminal queues offline production events and replays them using idempotency keys.
 
@@ -106,7 +106,7 @@ Set these per project and per Vercel environment. Use separate Preview resources
 |---|---|
 | `INTERNAL_API_URL` | **Required at build time.** API project's HTTPS origin. Rebuild/redeploy web after changing it. |
 | `NEXT_PUBLIC_API_BASE_URL` | `/v1` so REST calls use the shared public web origin. |
-| `NEXT_PUBLIC_REALTIME_URL` | Empty string so the Socket.IO client targets the same public origin and `/socket.io` rewrite. The external rewrite WebSocket path is **NOT VERIFIED** until tested on Vercel. |
+| `NEXT_PUBLIC_REALTIME_URL` | Optional direct API origin. If omitted, the web build derives it from `INTERNAL_API_URL`. |
 | `NEXT_PUBLIC_USE_FIXTURES` | `false` in every deployed environment. |
 
 Do not configure `COOKIE_DOMAIN`: current auth cookies are host-only, httpOnly, Secure in production, and the app does not read a cookie-domain environment variable. Do not put database, JWT, or Redis secrets in any `NEXT_PUBLIC_*` variable.
@@ -148,7 +148,7 @@ The following remain **NEEDS USER ACTION** until performed against the actual Ve
 - [ ] Verify staff login, host-only `sewops_at` / `sewops_rt` cookies (`HttpOnly`, `Secure`, expected paths), and `POST /v1/auth/refresh` through the web origin.
 - [ ] As admin, create/assign a work order; sign in as the assigned operator using machine code + PIN; record a piece; verify audit/production records.
 - [ ] Confirm the dashboard advances after recording. Confirm polling still refreshes within roughly 5 seconds while Socket.IO is disconnected.
-- [ ] In browser DevTools → Network → WS, verify the web-origin `wss://<web-host>/socket.io/...` handshake completes (101/connected), `realtime.ready` arrives, and a production event invalidates dashboard data. Reconnect once and verify state catches up.
+- [ ] In browser DevTools → Network → WS, verify the API-origin `wss://<api-host>/socket.io/...` handshake completes (101/connected), `realtime.ready` arrives, and a production event invalidates dashboard data. Reconnect once and verify state catches up.
 - [ ] Test two concurrent API instances/connections and verify Redis fan-out reaches clients on different instances; verify reconnect and operator offline-queue replay do not double-count (idempotency).
 - [ ] Check rate limiting using a **Preview/test account**, not a production admin. Send controlled failed logins from one client while varying a spoofed `X-Forwarded-For`; confirm the limit is keyed by the real client IP and cannot be reset by caller-supplied forwarded headers. Current code reads forwarded-for headers directly, so this spoof-resistance check is **NOT VERIFIED** and must be reviewed on Vercel.
 - [ ] Inspect Vercel Functions/Fluid Compute settings and confirm observed duration/region/bundle size fit the plan. Confirm the WebSocket closes/reconnects cleanly at the configured duration.
@@ -174,7 +174,7 @@ If anything fails, share these redacted diagnostics:
 | Empty local Postgres migration | **VERIFIED** | Three migrations applied to an empty database; Prisma reported up to date. |
 | Local production login/refresh, work-order assignment, operator recording, dashboard polling | **VERIFIED** | Auth cookies/refresh and two recorded pieces were exercised locally; polling advanced dashboard totals while badge showed Reconnecting. |
 | Local Socket.IO API origin | **VERIFIED** | Authenticated handshake received `realtime.ready` when Origin matched configured `https://localhost:3000`. |
-| Local Next web `/socket.io` rewrite | **NOT VERIFIED / failed locally** | Authenticated probe returned `CONNECT_ERROR timeout`; validate Vercel's external rewrite behavior after deploy. |
+| Web-to-API Socket.IO | **Updated 2026-12-16** | Client now connects directly to the API origin and authenticates with a five-minute, realtime-only ticket minted through the same-origin API route. Verify the production handshake after deployment. |
 | Hosted Vercel deploy, hosted DB migration/bootstrap, public DNS, production E2E | **NEEDS USER ACTION** | Requires Vercel/provider/domain access and the post-deploy checks above. |
 
 ### Dashboard count note

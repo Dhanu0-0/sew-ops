@@ -12,28 +12,29 @@ const withSerwist = withSerwistInit({
   disable: process.env.NODE_ENV === "development",
 });
 
+const rawBackendUrl =
+  process.env.INTERNAL_API_URL ||
+  process.env.API_URL ||
+  (process.env.NEXT_PUBLIC_API_BASE_URL && !process.env.NEXT_PUBLIC_API_BASE_URL.startsWith("/")
+    ? process.env.NEXT_PUBLIC_API_BASE_URL
+    : "");
+const backendOrigin = rawBackendUrl.replace(/\/v1\/?$/, "").replace(/\/$/, "");
+
 // Only the Docker build sets NEXT_OUTPUT=standalone (a small self-contained server). Dev and fast mode are unchanged.
 const standalone = process.env.NEXT_OUTPUT === "standalone";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // Socket.IO's handshake is `/socket.io/?...`. Next's trailing-slash redirect
-  // answers that with 308 before the rewrite, and browsers drop the upgrade.
-  skipTrailingSlashRedirect: true,
   ...(standalone ? { output: "standalone" as const, outputFileTracingRoot: path.join(process.cwd(), "../..") } : {}),
   transpilePackages: ["@sew-ops/shared"],
   // Strip the dev-only fixtures module from production bundles.
   env: {
     NEXT_PUBLIC_USE_FIXTURES: process.env.NEXT_PUBLIC_USE_FIXTURES ?? "false",
+    // Route Socket.IO directly to the API project. Vercel's cross-project rewrite
+    // is used for REST, while WebSocket auth uses a short-lived ticket.
+    NEXT_PUBLIC_REALTIME_URL: process.env.NEXT_PUBLIC_REALTIME_URL?.trim() || backendOrigin,
   },
   async rewrites() {
-    const rawBackendUrl =
-      process.env.INTERNAL_API_URL ||
-      process.env.API_URL ||
-      (process.env.NEXT_PUBLIC_API_BASE_URL && !process.env.NEXT_PUBLIC_API_BASE_URL.startsWith("/")
-        ? process.env.NEXT_PUBLIC_API_BASE_URL
-        : "");
-
     if (!rawBackendUrl) {
       if (process.env.NODE_ENV === "production" && process.env.VERCEL) {
         throw new Error(
@@ -43,17 +44,7 @@ const nextConfig: NextConfig = {
       return [];
     }
 
-    // Strip trailing /v1 or / to obtain the backend base origin
-    const backendOrigin = rawBackendUrl.replace(/\/v1\/?$/, "").replace(/\/$/, "");
-
     return {
-      beforeFiles: [
-        // Exact paths first so `/socket.io/` is not rewritten to `/socket.io` (no slash),
-        // which the API then sees as a normal GET and Socket.IO never accepts the upgrade.
-        { source: "/socket.io", destination: `${backendOrigin}/socket.io/` },
-        { source: "/socket.io/", destination: `${backendOrigin}/socket.io/` },
-        { source: "/socket.io/:path*", destination: `${backendOrigin}/socket.io/:path*` },
-      ],
       afterFiles: [
         {
           source: "/v1/:path*",
